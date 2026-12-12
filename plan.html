@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDT 产品计划书 · 车主助手 MCP</title>
+<style>
+  :root{--bg:#0a0e17;--panel:#111827;--panel2:#0f172a;--line:#1f2a44;--text:#e5edf9;--muted:#93a4c3;--accent:#38bdf8;--accent2:#f59e0b;--good:#34d399;--bad:#f87171}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:radial-gradient(1200px 600px at 80% -10%,#16263f 0%,var(--bg) 55%);color:var(--text);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;line-height:1.75;padding:0 20px 80px}
+  .wrap{max-width:920px;margin:0 auto}
+  header{padding:64px 0 36px;text-align:center}
+  .kicker{display:inline-block;padding:4px 14px;border:1px solid var(--line);border-radius:999px;color:var(--accent);font-size:13px;letter-spacing:.2em}
+  h1{font-size:clamp(30px,5vw,46px);margin:18px 0 10px;background:linear-gradient(90deg,#e0f2fe,#38bdf8 55%,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .slogan{font-size:18px;color:var(--muted)}
+  .meta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+  .meta span{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 16px;font-size:14px}
+  .meta b{color:var(--accent2)}
+  section{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:16px;padding:28px 30px;margin:22px 0;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+  h2{font-size:22px;margin-bottom:14px;color:#f0f7ff}
+  h2 .no{color:var(--accent);margin-right:8px}
+  h3{font-size:17px;margin:18px 0 8px;color:#bae6fd}
+  p,li{color:#cbd8ee;font-size:15.5px}
+  ul,ol{padding-left:22px;margin:8px 0}
+  li{margin:5px 0}
+  table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14.5px}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+  th{background:#16213a;color:#dbeafe}
+  td{color:#cbd8ee}
+  code{background:#0b1220;border:1px solid var(--line);border-radius:6px;padding:1px 7px;color:#7dd3fc;font-size:13.5px}
+  pre{background:#070b14;border:1px solid var(--line);border-radius:12px;padding:18px;overflow:auto;font-size:13px;color:#a5c8e8;line-height:1.6}
+  .callout{border-left:4px solid var(--accent2);background:rgba(245,158,11,.08);padding:14px 18px;border-radius:0 12px 12px 0;margin:16px 0}
+  .callout.blue{border-color:var(--accent);background:rgba(56,189,248,.08)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:14px 0}
+  .card{background:#0b1322;border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card h3{margin-top:0}
+  .tag{display:inline-block;font-size:12px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);margin-right:6px}
+  .deadline{color:var(--bad);font-weight:700}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding-top:30px}
+  @media(max-width:640px){section{padding:22px 18px}table{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="kicker">PDT 产品计划书</span>
+  <h1>车主助手 MCP</h1>
+  <p class="slogan">车亮灯别硬想，先查一下。—— 给普通车主的汽车知识 MCP 服务器</p>
+  <div class="meta">
+    <span>赛事 <b>Agent Stack 48</b>（lablab 工具赛道）</span>
+    <span>开赛 12-12 00:00</span>
+    <span>截止 <b>12-14 01:00</b></span>
+    <span>作者 汽车工程专家 × AI 协作</span>
+  </div>
+</header>
+
+<section>
+  <h2><span class="no">01</span>产品定位</h2>
+  <table>
+    <tr><th style="width:130px">维度</th><th>定义</th></tr>
+    <tr><td>产品形态</td><td>MCP 服务器（stdio 协议）+ 3D 交互演示页</td></tr>
+    <tr><td>核心价值</td><td>把「专家才懂的汽车故障语言」翻译成「车主听得懂、能行动的话」：什么意思、严不严重、还能不能开、该怎么做、大概花多少钱</td></tr>
+    <tr><td>差异化</td><td>① 中文车主向解读，不是维修手册式术语；② 每条结论带<b>行动建议 + 费用区间</b>，防被修理厂牵着走；③ 作者是汽车工程专家，内容可信度是壁垒</td></tr>
+    <tr><td>资产联动</td><td>与 YouTube 系列《遇到问题，别硬想》同源：「车亮灯别硬想」可直接做一期内容，产品与内容互相导流</td></tr>
+    <tr><td>不做什么</td><td>不做诊断仪硬件、不接车辆实时数据、不做维修撮合交易</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="no">02</span>目标用户与痛点</h2>
+  <p><b>目标用户</b>：有车但不懂车的大众车主（中国汽车保有量超 3 亿辆，绝大多数车主不懂故障码）。</p>
+  <div class="grid">
+    <div class="card"><h3>😰 亮灯就慌</h3><p>仪表盘亮个黄灯，不知道严不严重、能不能开去上班，搜到的答案全是术语和广告。</p></div>
+    <div class="card"><h3>💸 怕被宰</h3><p>修理厂报一串故障码和天价维修单，没有参照系判断该不该修、贵不贵。</p></div>
+    <div class="card"><h3>🧾 保养糊涂账</h3><p>记不清上次保养是什么时候、这次该换什么，4S 店说换啥就换啥。</p></div>
+  </div>
+  <div class="callout blue"><b>使用场景</b>：车主对 AI 助手说「我的车报了 P0420，还能开吗？」→ 助手调用本 MCP → 回答：三元催化器效率低，严重程度「注意」，可正常驾驶，先排除氧传感器再决定换不换，费用约 ¥500–8000，年检前必须处理。<b>从慌张到有判断，30 秒。</b></div>
+</section>
+
+<section>
+  <h2><span class="no">03</span>四个 MCP 工具详细设计</h2>
+
+  <h3>3.1 <code>decode_obd_code</code> — 故障码解读</h3>
+  <ul>
+    <li><b>输入</b>：<code>code</code>（如 <code>P0300</code>，大小写不敏感）</li>
+    <li><b>输出</b>：所属系统、中文标题、英文原名、通俗说明、严重程度（提示/注意/警告/危险）、能否驾驶、建议处理、维修费用区间（人民币含工时）</li>
+    <li><b>数据</b>：内置 68 个常见故障码，覆盖 P（动力总成 41）/ C（底盘 10）/ B（车身 9）/ U（网络 8）</li>
+    <li><b>兜底</b>：未收录的码按编码规则解读结构，永远不返回「不知道」</li>
+    <li><b>示例</b>：<code>P0300</code> → 多缸随机失火 / 警告 / 可短途低速驾驶 / ¥200–3000</li>
+  </ul>
+
+  <h3>3.2 <code>warning_light</code> — 警示灯解读</h3>
+  <ul>
+    <li><b>输入</b>：<code>query</code>（名称或俗称，如「机油灯」「胎压灯」）</li>
+    <li><b>输出</b>：标准名称、颜色、含义、紧急程度、该怎么做</li>
+    <li><b>数据</b>：20 个常见警示灯，含俗称别名匹配（说「油壶灯」也能查到机油压力警告灯）</li>
+    <li><b>示例</b>：「机油灯」→ 红色 / 立即停车 / 马上熄火不要再启动，液位正常叫拖车</li>
+  </ul>
+
+  <h3>3.3 <code>maintenance_due</code> — 保养到期判断</h3>
+  <ul>
+    <li><b>输入</b>：车型类型（燃油车/纯电车/混动车）、当前里程、上次保养里程与日期</li>
+    <li><b>输出</b>：到期结论（里程与时间先到为准）、本次应做项目清单（含触发原因）、后续项目</li>
+    <li><b>规则</b>：三种动力类型各一张保养表，里程节点 + 时间周期双维度；含「小电瓶亏电是电车常见抛锚原因」等专家经验</li>
+    <li><b>示例</b>：燃油车 68500km、上次保养 56000km → 已超期 2500km，本次应做 3 项</li>
+  </ul>
+
+  <h3>3.4 <code>ownership_cost</code> — 年用车成本估算</h3>
+  <ul>
+    <li><b>输入</b>：年里程、百公里油耗/电耗、油价/电价，可选保险/保养/停车费用</li>
+    <li><b>输出</b>：分项成本、年总成本、月均、每公里成本</li>
+    <li><b>示例</b>：年跑 15000km、油耗 8L/100km、油价 ¥7.8 → 年总成本 ¥21160，每公里 ¥1.41</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="no">04</span>数据来源</h2>
+  <table>
+    <tr><th>数据</th><th>来源</th><th>说明</th></tr>
+    <tr><td>故障码定义</td><td>SAE J2012 / ISO 15031-6 通用标准</td><td>中文说明为原创车主向解读</td></tr>
+    <tr><td>警示灯</td><td>行业颜色惯例 + 车型手册共识</td><td>处置建议按安全优先编写</td></tr>
+    <tr><td>保养周期</td><td>主流厂家保养手册通用基准</td><td>标注「以手册为准」</td></tr>
+    <tr><td>维修费用</td><td>中国市场常见价格区间，作者经验校准</td><td>大致区间、含工时、仅供参考</td></tr>
+  </table>
+  <p>全部静态 JSON 随代码分发，无外部 API、无密钥、无隐私数据。</p>
+</section>
+
+<section>
+  <h2><span class="no">05</span>技术架构</h2>
+  <pre>AI 客户端（Claude Desktop / Cursor / 其他 MCP 客户端）
+        │  MCP over stdio (JSON-RPC 2.0)
+        ▼
+┌─────────────────────────────────────────┐
+│  server.py（Python 标准库，零依赖）        │
+│  ├─ 协议层：initialize / tools/list /     │
+│  │          tools/call / ping            │
+│  ├─ 工具层：4 个工具的业务逻辑             │
+│  └─ 数据层：data/*.json 静态数据集         │
+└─────────────────────────────────────────┘
+
+demo.html：Three.js 3D 汽车线框 + 可点亮警示灯 + 4 工具前端模拟</pre>
+  <ul>
+    <li><b>零依赖</b>：<code>python3 server.py</code> 一条命令就能跑——降低试用门槛是参赛作品的生死线</li>
+    <li><b>结构化输出</b>：文本 + <code>structuredContent</code> 双返回</li>
+    <li><b>永不空手而归</b>：未知码/未知灯都有规则兜底，工具异常不崩溃</li>
+    <li><b>自测齐全</b>：<code>tests/test_server.py</code> 走完整 MCP 协议 8 项断言，全部通过 ✅</li>
+  </ul>
+</section>
+
+<section>
+  <h2><span class="no">06</span>周末两天排期</h2>
+  <div class="callout">现状（12-11 深夜）：服务器、数据集、自测、README、演示页、计划书已一次性完成。周末只剩<b>作者把关 + 参赛材料 + 提交</b>，每天约 1 小时足够。</div>
+  <table>
+    <tr><th>时间</th><th>事项</th><th>产出</th></tr>
+    <tr><td>12-12 上午 8:00</td><td>一起看计划书与演示页，确认方向与取舍</td><td>确认清单</td></tr>
+    <tr><td>12-12 白天（约1小时）</td><td>作者抽查故障码解读与费用区间，AI 修订数据</td><td>数据定稿</td></tr>
+    <tr><td>12-12 晚</td><td>建 GitHub 公开仓库并推送</td><td>仓库链接</td></tr>
+    <tr><td>12-13 上午</td><td>录演示视频（60–90 秒）、写项目描述</td><td>视频 + 文案</td></tr>
+    <tr><td>12-13 下午</td><td>lablab 创建项目、填齐材料、提交</td><td>提交成功</td></tr>
+    <tr><td>12-13 晚</td><td>缓冲：处理异常、补材料</td><td>—</td></tr>
+    <tr><td class="deadline">12-14 01:00</td><td><b>截止</b>（提前半天交完，不卡点）</td><td>—</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><span class="no">07</span>参赛提交清单（lablab 工具赛道）</h2>
+  <ul>
+    <li>☐ 项目名称：车主助手 MCP · Car Owner Assistant MCP</li>
+    <li>☐ 一句话介绍 + 项目描述（中英：痛点、4 工具、数据来源、零依赖亮点）</li>
+    <li>☐ GitHub 公开仓库（含 README、自测、MIT 许可）</li>
+    <li>☐ 演示视频 60–90 秒（3D 演示页开场 + 真实调用演示）</li>
+    <li>☐ 演示页链接（GitHub Pages 免费部署）</li>
+    <li>☐ 技术标签：MCP / Python / Automotive / AI Tools</li>
+    <li>☐ 团队信息：Boris Zhang（汽车工程专家）+ AI 协作</li>
+  </ul>
+  <p style="color:var(--muted);font-size:14px">以 lablab 赛事页实际要求为准，12-12 上午核对一遍。</p>
+</section>
+
+<section>
+  <h2><span class="no">08</span>赛后产品化与变现路径</h2>
+  <p>按「每天 1 小时、小有小钱、慢慢做大」的节奏分三步，不跳步：</p>
+  <div class="grid">
+    <div class="card"><h3>第一步 · 内容验证</h3><p>YouTube 做一期「车亮灯别硬想」，评论区车主问题就是下一批数据；演示页挂 GitHub Pages 免费开放。</p></div>
+    <div class="card"><h3>第二步 · 数据做厚</h3><p>故障码 68 → 300+，增加车型维度与常见通病；上架 MCP 目录获取开发者流量。</p></div>
+    <div class="card"><h3>第三步 · 轻变现</h3><p>基础查询永久免费；付费候选：车主年度报告订阅、面向修理厂/二手车商的 API 包、知识产品联名。只卖「判断力」，不碰交易撮合。</p></div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="no">09</span>风险与取舍</h2>
+  <table>
+    <tr><th>风险</th><th>应对</th></tr>
+    <tr><td>费用区间不准</td><td>标注大致区间，作者校准高频项</td></tr>
+    <tr><td>安全建议责任</td><td>红灯一律立即停车，安全系统一律到店，全站免责声明</td></tr>
+    <tr><td>数据覆盖不全</td><td>规则兜底 + 赛后按热词扩数据</td></tr>
+    <tr><td>评委跑不起来</td><td>零依赖一条命令 + 自测 + 演示页兜底</td></tr>
+    <tr><td>作者时间有限</td><td>周末只做把关与提交，每天 1 小时封顶</td></tr>
+  </table>
+  <p><b>主动放弃</b>：实时车辆数据（需硬件/授权）、维修报价撮合（重运营）、多语言全量翻译（先中文做深）。</p>
+</section>
+
+<section>
+  <h2><span class="no">10</span>明早需要作者确认的事项</h2>
+  <ol>
+    <li>产品名「车主助手 MCP」是否就用这个？</li>
+    <li>4 个工具全保留，还是砍掉某个？（建议全保留，已完成）</li>
+    <li>抽查 3–5 条故障码费用区间是否符合行业经验（重点 P0420 / P0300 / P0700）</li>
+    <li>演示视频：你出镜讲，还是 AI 配音 + 录屏？</li>
+    <li>GitHub 用你的账号建公开仓库 <code>car-owner-mcp</code>，可以吗？</li>
+    <li>演示页 3D 效果与配色是否满意？</li>
+  </ol>
+</section>
+
+<footer>车主助手 MCP · PDT 产品计划书 · 2026-12-11 深夜版，明早 8 点一起看</footer>
+</div>
+</body>
+</html>

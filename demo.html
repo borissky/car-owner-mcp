@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>车主助手 MCP · 3D 演示</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"></script>
+<style>
+  :root{--bg:#070b14;--panel:rgba(17,24,39,.82);--line:#22304f;--text:#e5edf9;--muted:#93a4c3;--accent:#38bdf8;--amber:#f59e0b;--red:#ef4444;--green:#34d399}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:radial-gradient(1100px 560px at 85% -10%,#173052 0%,var(--bg) 55%);color:var(--text);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;min-height:100vh}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 18px 70px}
+  header{text-align:center;padding:52px 0 8px}
+  .kicker{display:inline-block;padding:4px 14px;border:1px solid var(--line);border-radius:999px;color:var(--accent);font-size:12px;letter-spacing:.25em;background:rgba(56,189,248,.06)}
+  h1{font-size:clamp(32px,5.5vw,54px);margin:16px 0 8px;background:linear-gradient(92deg,#e0f2fe,#38bdf8 55%,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .slogan{color:var(--muted);font-size:17px}
+  .badges{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:22px 0 6px}
+  .badges span{font-size:13px;color:#cbd8ee;border:1px solid var(--line);background:var(--panel);padding:6px 14px;border-radius:999px}
+  .badges b{color:var(--amber)}
+  .stage{display:grid;grid-template-columns:1.55fr 1fr;gap:18px;margin-top:26px}
+  @media(max-width:880px){.stage{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(10px);box-shadow:0 22px 50px rgba(0,0,0,.45);overflow:hidden}
+  .card h2{font-size:17px;padding:16px 20px 0;color:#f0f7ff}
+  .card .sub{padding:4px 20px 0;color:var(--muted);font-size:13px}
+  #scene{width:100%;height:440px;display:block;cursor:grab;touch-action:none}
+  #scene:active{cursor:grabbing}
+  .hint{padding:0 20px 16px;color:var(--muted);font-size:12.5px}
+  .lights{padding:16px 18px 6px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .light-btn{display:flex;align-items:center;gap:10px;background:#0b1322;border:1px solid var(--line);color:#cbd8ee;border-radius:12px;padding:11px 13px;font-size:14px;cursor:pointer;transition:.2s;text-align:left}
+  .light-btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .light-btn.active{border-color:var(--amber);background:rgba(245,158,11,.1);color:#fff}
+  .dot{width:13px;height:13px;border-radius:50%;flex:none;background:#334155;box-shadow:inset 0 0 3px rgba(0,0,0,.6)}
+  .light-btn.active .dot.red{background:var(--red);box-shadow:0 0 14px var(--red)}
+  .light-btn.active .dot.yellow{background:var(--amber);box-shadow:0 0 14px var(--amber)}
+  .detail{margin:12px 18px 18px;background:#0b1322;border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-height:118px}
+  .detail h3{font-size:16px;margin-bottom:6px}
+  .detail p{color:#cbd8ee;font-size:14.5px;line-height:1.7}
+  .pill{display:inline-block;font-size:12px;padding:2px 10px;border-radius:999px;margin-right:6px;border:1px solid var(--line)}
+  .pill.red{color:#fca5a5;border-color:#7f1d1d;background:rgba(239,68,68,.12)}
+  .pill.yellow{color:#fcd34d;border-color:#78350f;background:rgba(245,158,11,.12)}
+  .pill.blue{color:#7dd3fc;border-color:#0c4a6e;background:rgba(56,189,248,.12)}
+  .tools{margin-top:18px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;padding:16px 18px 0}
+  .tab{background:#0b1322;border:1px solid var(--line);color:var(--muted);padding:9px 18px;border-radius:999px;cursor:pointer;font-size:14.5px;transition:.2s}
+  .tab.active{background:linear-gradient(90deg,#0369a1,#0ea5e9);color:#fff;border-color:transparent}
+  .pane{display:none;padding:20px}
+  .pane.active{display:block}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  input,select{background:#0b1322;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 14px;font-size:15px;outline:none}
+  input:focus,select:focus{border-color:var(--accent)}
+  .btn{background:linear-gradient(90deg,#0369a1,#0ea5e9);border:none;color:#fff;padding:11px 26px;border-radius:10px;font-size:15px;cursor:pointer;transition:.2s}
+  .btn:hover{filter:brightness(1.15)}
+  .chip{background:#0b1322;border:1px solid var(--line);color:#7dd3fc;padding:6px 14px;border-radius:999px;cursor:pointer;font-size:13.5px}
+  .chip:hover{border-color:var(--accent)}
+  .result{margin-top:16px;background:#0b1322;border:1px solid var(--line);border-radius:14px;padding:18px;display:none}
+  .result.show{display:block;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .result h3{font-size:18px;margin-bottom:8px}
+  .result p{color:#cbd8ee;font-size:14.5px;line-height:1.75}
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+  .kv div{background:#0f1a2e;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .kv small{color:var(--muted);display:block;font-size:12px;margin-bottom:3px}
+  .kv b{font-size:16px;color:#f0f7ff}
+  .bar{height:10px;background:#16213a;border-radius:999px;overflow:hidden;margin:6px 0 12px}
+  .bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#0ea5e9,#f59e0b);transition:width .6s ease}
+  label{font-size:13.5px;color:var(--muted);display:block;margin-bottom:5px}
+  .field{flex:1;min-width:150px}
+  .field input,.field select{width:100%}
+  footer{text-align:center;color:var(--muted);font-size:12.5px;padding-top:34px;line-height:1.8}
+  /* ===== 用车成本：油车 / 电车切换 ===== */
+  .seg{display:inline-flex;background:#0b1322;border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px;flex-wrap:wrap;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  .seg button{border:0;background:transparent;color:var(--muted);padding:10px 30px;border-radius:999px;font-size:16.5px;font-weight:700;cursor:pointer;transition:.25s;font-family:inherit}
+  .seg button.active-fuel{background:linear-gradient(90deg,#b45309,#f59e0b);color:#fff;box-shadow:0 0 18px rgba(245,158,11,.45)}
+  .seg button.active-ev{background:linear-gradient(90deg,#0369a1,#22d3ee);color:#fff;box-shadow:0 0 18px rgba(56,189,248,.5)}
+  .cost-fields{display:none}
+  .cost-fields.active{display:flex}
+  .cost-type-hint{color:var(--muted);font-size:13px;margin-left:12px}
+  @media(max-width:560px){.seg button{padding:9px 20px;font-size:15px}.cost-type-hint{display:block;margin:8px 0 0}}
+  /* ===== 开场场景动画（纯 CSS / SVG，约 6.5 秒，可跳过） ===== */
+  #intro{position:fixed;inset:0;z-index:9999;overflow:hidden;display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(900px 520px at 70% 18%,#173052 0%,#070b14 62%);
+    animation:introAutoHide .7s ease 6.4s forwards}
+  #intro.leaving{opacity:0;transition:opacity .45s ease;pointer-events:none}
+  @keyframes introAutoHide{to{opacity:0;visibility:hidden;pointer-events:none}}
+  .intro-scene{width:min(980px,100vw);animation:pushIn 6.4s ease-out forwards}
+  @keyframes pushIn{from{transform:scale(1)}to{transform:scale(1.07)}}
+  .intro-vignette{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at center,transparent 52%,rgba(0,0,0,.72) 100%)}
+  .intro-alert{position:absolute;top:9%;left:50%;transform:translate(-50%,-24px);opacity:0;white-space:nowrap;
+    background:rgba(69,10,10,.88);border:1px solid #ef4444;color:#fecaca;border-radius:14px;
+    padding:12px 26px;font-size:clamp(16px,3.4vw,24px);font-weight:800;letter-spacing:.06em;
+    box-shadow:0 0 34px rgba(239,68,68,.55);animation:alertIn .5s cubic-bezier(.2,1.6,.4,1) 2s forwards,alertPulse .6s ease-in-out 2.55s infinite alternate}
+  @keyframes alertIn{to{opacity:1;transform:translate(-50%,0)}}
+  @keyframes alertPulse{from{box-shadow:0 0 16px rgba(239,68,68,.4)}to{box-shadow:0 0 44px rgba(239,68,68,.85)}}
+  .intro-text{position:absolute;left:0;right:0;bottom:7%;text-align:center;padding:0 18px;pointer-events:none}
+  .intro-text .line1{font-size:clamp(24px,5.2vw,44px);font-weight:900;letter-spacing:.04em;color:#f0f7ff;
+    text-shadow:0 4px 30px rgba(0,0,0,.8);opacity:0;transform:translateY(18px);animation:riseIn .7s ease 4.1s forwards}
+  .intro-text .line2{font-size:clamp(19px,4vw,32px);font-weight:900;margin-top:8px;opacity:0;transform:translateY(18px);
+    background:linear-gradient(92deg,#e0f2fe,#38bdf8 55%,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent;
+    animation:riseIn .7s ease 4.65s forwards}
+  @keyframes riseIn{to{opacity:1;transform:none}}
+  #introSkip{position:absolute;right:20px;bottom:20px;z-index:2;background:rgba(11,19,34,.75);color:#cbd8ee;
+    border:1px solid var(--line);border-radius:999px;padding:9px 20px;font-size:14.5px;cursor:pointer;font-family:inherit;transition:.2s}
+  #introSkip:hover{border-color:var(--accent);color:#fff}
+  /* SVG 场景内部动画 */
+  .road-dash{stroke-dasharray:26 34;animation:dashMove .55s linear infinite}
+  @keyframes dashMove{to{stroke-dashoffset:-60}}
+  .pass-light{animation:passLight 1.5s linear infinite}
+  @keyframes passLight{from{transform:translateX(0);opacity:.9}to{transform:translateX(-980px);opacity:.15}}
+  .driver{transform-box:fill-box;transform-origin:50% 90%;animation:driverTimeline 6.4s ease-in-out forwards}
+  @keyframes driverTimeline{
+    0%,38%{transform:translateY(0) rotate(0)}
+    10%,26%{transform:translateY(-3px) rotate(.4deg)}
+    18%,34%{transform:translateY(2px) rotate(-.4deg)}
+    44%,47%,50%,53%,56%,59%{transform:translate(2.5px,-1px) rotate(.9deg)}
+    45.5%,48.5%,51.5%,54.5%,57.5%,60.5%{transform:translate(-2.5px,1px) rotate(-.9deg)}
+    64%,100%{transform:translateY(1px) rotate(.3deg)}}
+  .warn{opacity:.13;transform-box:fill-box;transform-origin:center;
+    animation:warnIn .35s ease var(--d) forwards,warnBlink .55s ease-in-out calc(var(--d) + .4s) infinite alternate}
+  @keyframes warnIn{to{opacity:1;transform:scale(1.28)}}
+  @keyframes warnBlink{from{filter:brightness(.75)}to{filter:brightness(1.65) drop-shadow(0 0 9px currentColor)}}
+  .dash-glow{opacity:0;animation:showAt .5s ease 1.7s forwards}
+  .late{opacity:0;animation:showAt .35s ease var(--d,2.8s) forwards}
+  @keyframes showAt{to{opacity:1}}
+  .qmark{opacity:0;transform-box:fill-box;transform-origin:center;
+    animation:qPop .45s cubic-bezier(.2,1.8,.4,1) var(--d) forwards,qBob 1s ease-in-out calc(var(--d) + .45s) infinite alternate}
+  @keyframes qPop{from{opacity:0;transform:scale(.3) translateY(14px)}to{opacity:1;transform:scale(1) translateY(0)}}
+  @keyframes qBob{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-9px) rotate(6deg)}}
+  .needle{transform-box:fill-box;transform-origin:50% 92%;animation:needleTimeline 6.4s ease-in-out forwards}
+  @keyframes needleTimeline{0%,20%{transform:rotate(-24deg)}32%{transform:rotate(18deg)}44%,100%{transform:rotate(46deg)}}
+  @media(prefers-reduced-motion:reduce){#intro{display:none}}
+</style>
+</head>
+<body>
+<!-- ===== 开场场景：平静驾驶 → 警示灯亮起报警 → 车主焦急 → 点题（约 6.5 秒，可跳过） ===== -->
+<div id="intro" role="img" aria-label="开场动画：车主驾驶时仪表盘警示灯亮起，车主焦急，随后出现车主助手 MCP">
+  <svg class="intro-scene" viewBox="0 0 900 560" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <defs>
+      <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0d1d38"/><stop offset=".65" stop-color="#0a1428"/><stop offset="1" stop-color="#070b14"/>
+      </linearGradient>
+      <linearGradient id="dashG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#16263f"/><stop offset="1" stop-color="#0b1322"/>
+      </linearGradient>
+      <radialGradient id="redGlow" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#ef4444" stop-opacity=".55"/><stop offset="1" stop-color="#ef4444" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="900" height="560" fill="url(#skyG)"/>
+    <circle cx="792" cy="74" r="26" fill="#e0f2fe" opacity=".85"/>
+    <circle cx="782" cy="66" r="22" fill="#0d1d38" opacity=".55"/>
+    <!-- 远处城市灯光与掠过的路灯（平静驾驶） -->
+    <g fill="#7dd3fc">
+      <circle cx="90" cy="150" r="3" opacity=".7"/><circle cx="180" cy="128" r="2.4" opacity=".5"/>
+      <circle cx="640" cy="120" r="2.6" opacity=".6"/><circle cx="720" cy="158" r="3" opacity=".7"/>
+      <circle cx="430" cy="105" r="2.2" opacity=".45"/><circle cx="540" cy="140" r="2.4" opacity=".5"/>
+    </g>
+    <g class="pass-light"><circle cx="960" cy="196" r="9" fill="#fcd34d" opacity=".9"/><rect x="956" y="196" width="5" height="120" fill="#334155"/></g>
+    <g class="pass-light" style="animation-delay:.75s"><circle cx="960" cy="176" r="7" fill="#bae6fd" opacity=".9"/><rect x="957" y="176" width="4" height="120" fill="#334155"/></g>
+    <!-- 路面 -->
+    <rect x="0" y="470" width="900" height="90" fill="#0a1120"/>
+    <line x1="-40" y1="518" x2="940" y2="518" stroke="#f59e0b" stroke-width="5" class="road-dash" opacity=".75"/>
+    <!-- 车顶 / 车窗框（侧面驾驶舱） -->
+    <path d="M70 470 L96 300 Q118 168 300 128 Q520 84 668 168 Q800 242 846 330 L862 470 L800 470 L786 344 Q748 262 640 206 Q500 138 330 168 Q190 194 158 308 L140 470 Z" fill="#0e1c33" stroke="#2b4a73" stroke-width="3"/>
+    <path d="M168 300 Q196 206 330 182 Q492 154 624 214 Q716 258 756 338 L176 338 Z" fill="#10233f" opacity=".55"/>
+    <!-- 座椅 -->
+    <g>
+      <rect x="118" y="252" width="62" height="86" rx="24" fill="#1b2f4d" stroke="#2b4a73" stroke-width="2.5"/>
+      <path d="M128 330 Q112 430 150 486 L236 486 Q206 420 208 338 Q170 318 128 330 Z" fill="#16263f" stroke="#2b4a73" stroke-width="2.5"/>
+      <rect x="140" y="468" width="170" height="34" rx="15" fill="#1b2f4d" stroke="#2b4a73" stroke-width="2.5"/>
+    </g>
+    <!-- 车主（剪影）：平静 → 焦急抖动、扶额、问号 -->
+    <g class="driver">
+      <!-- 腿 -->
+      <path d="M262 462 Q360 440 448 462 L520 500 L508 524 L430 494 Q340 486 268 492 Z" fill="#12233d"/>
+      <!-- 躯干 -->
+      <path d="M238 486 Q218 386 252 318 Q272 282 312 288 Q356 296 362 352 Q366 424 344 486 Z" fill="#1d3a5f"/>
+      <path d="M252 318 Q272 282 312 288 L306 486 L238 486 Q218 386 252 318 Z" fill="#274a75" opacity=".65"/>
+      <!-- 握方向盘的手臂 -->
+      <path d="M330 336 Q410 352 462 398" fill="none" stroke="#1d3a5f" stroke-width="34" stroke-linecap="round"/>
+      <circle cx="464" cy="400" r="17" fill="#e8b48c"/>
+      <!-- 头（侧脸） -->
+      <circle cx="300" cy="238" r="52" fill="#e8b48c"/>
+      <path d="M346 230 Q366 242 352 256 Q346 262 340 258 Z" fill="#e8b48c"/><!-- 鼻子 -->
+      <path d="M248 232 Q246 176 306 180 Q356 184 354 232 Q330 202 292 204 Q260 206 248 232 Z" fill="#1f2937"/><!-- 头发 -->
+      <circle cx="326" cy="238" r="5" fill="#111827"/><!-- 眼睛 -->
+      <path d="M318 262 Q332 268 344 262" fill="none" stroke="#9a6a44" stroke-width="4" stroke-linecap="round"/><!-- 平静的嘴 -->
+      <!-- 焦急表情：皱眉 + 波浪嘴 + 汗滴 -->
+      <g class="late" style="--d:2.75s">
+        <path d="M312 222 L340 230" stroke="#111827" stroke-width="6" stroke-linecap="round"/>
+        <path d="M314 266 q7 -7 14 0 q7 7 14 0" fill="none" stroke="#7c4a2d" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M252 214 q-10 16 0 24 q10 -8 0 -24" fill="#7dd3fc"/>
+        <path d="M362 196 q-9 14 0 21 q9 -7 0 -21" fill="#7dd3fc"/>
+      </g>
+      <!-- 扶额的手臂（焦急时出现） -->
+      <g class="late" style="--d:2.85s">
+        <path d="M300 348 Q252 300 282 240 Q296 212 330 206" fill="none" stroke="#274a75" stroke-width="30" stroke-linecap="round"/>
+        <circle cx="334" cy="206" r="16" fill="#e8b48c"/>
+      </g>
+    </g>
+    <!-- 问号 -->
+    <text class="qmark" style="--d:3s" x="392" y="196" font-size="54" font-weight="900" fill="#f59e0b">?</text>
+    <text class="qmark" style="--d:3.3s" x="442" y="158" font-size="40" font-weight="900" fill="#38bdf8">?</text>
+    <text class="qmark" style="--d:3.55s" x="356" y="142" font-size="32" font-weight="900" fill="#fca5a5">?</text>
+    <!-- 方向盘与转向柱 -->
+    <line x1="540" y1="430" x2="648" y2="404" stroke="#334155" stroke-width="20" stroke-linecap="round"/>
+    <circle cx="522" cy="424" r="66" fill="none" stroke="#0b1322" stroke-width="22"/>
+    <circle cx="522" cy="424" r="66" fill="none" stroke="#38bdf8" stroke-width="3" opacity=".55"/>
+    <line x1="522" y1="424" x2="462" y2="392" stroke="#22304f" stroke-width="13" stroke-linecap="round"/>
+    <line x1="522" y1="424" x2="584" y2="398" stroke="#22304f" stroke-width="13" stroke-linecap="round"/>
+    <line x1="522" y1="424" x2="522" y2="486" stroke="#22304f" stroke-width="13" stroke-linecap="round"/>
+    <circle cx="522" cy="424" r="20" fill="#16263f" stroke="#2b4a73" stroke-width="2.5"/>
+    <!-- 仪表台 -->
+    <path d="M612 486 L626 356 Q630 318 676 310 L838 330 Q866 336 862 372 L852 486 Z" fill="url(#dashG)" stroke="#2b4a73" stroke-width="2.5"/>
+    <ellipse class="dash-glow" cx="736" cy="392" rx="150" ry="96" fill="url(#redGlow)"/>
+    <!-- 仪表盘：表盘 + 逐个亮起的警示灯 -->
+    <g transform="rotate(-3 736 392)">
+      <rect x="648" y="326" width="196" height="128" rx="20" fill="#07101f" stroke="#2b4a73" stroke-width="2.5"/>
+      <circle cx="694" cy="402" r="34" fill="none" stroke="#38bdf8" stroke-width="3" opacity=".8"/>
+      <circle cx="798" cy="402" r="34" fill="none" stroke="#38bdf8" stroke-width="3" opacity=".8"/>
+      <g class="needle"><line x1="694" y1="402" x2="694" y2="376" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round"/></g>
+      <circle cx="694" cy="402" r="5" fill="#e5edf9"/><circle cx="798" cy="402" r="5" fill="#e5edf9"/>
+      <g font-size="17" font-weight="900" text-anchor="middle">
+        <g class="warn" style="--d:1.25s;color:#ef4444"><circle cx="676" cy="350" r="14" fill="#ef4444"/><text x="676" y="356" fill="#fff">!</text></g>
+        <g class="warn" style="--d:1.55s;color:#f59e0b"><circle cx="712" cy="350" r="14" fill="#f59e0b"/><text x="712" y="357" fill="#111827">⚠</text></g>
+        <g class="warn" style="--d:1.85s;color:#ef4444"><circle cx="748" cy="350" r="14" fill="#ef4444"/><text x="748" y="356" fill="#fff">油</text></g>
+        <g class="warn" style="--d:2.1s;color:#f59e0b"><circle cx="784" cy="350" r="14" fill="#f59e0b"/><text x="784" y="357" fill="#111827">⚡</text></g>
+        <g class="warn" style="--d:2.35s;color:#ef4444"><circle cx="820" cy="350" r="14" fill="#ef4444"/><text x="820" y="354" font-size="10.5" fill="#fff">ABS</text></g>
+      </g>
+    </g>
+    <!-- 车身下部与车轮 -->
+    <path d="M56 470 L862 470 L862 512 Q862 534 838 534 L66 534 Q42 534 46 508 Z" fill="#0e1c33" stroke="#2b4a73" stroke-width="2.5"/>
+    <circle cx="196" cy="516" r="40" fill="#0a0f1a" stroke="#38bdf8" stroke-width="3"/>
+    <circle cx="196" cy="516" r="17" fill="none" stroke="#9fd8ff" stroke-width="4"/>
+    <circle cx="716" cy="516" r="40" fill="#0a0f1a" stroke="#38bdf8" stroke-width="3"/>
+    <circle cx="716" cy="516" r="17" fill="none" stroke="#9fd8ff" stroke-width="4"/>
+  </svg>
+  <div class="intro-vignette"></div>
+  <div class="intro-alert">⚠ 电子系统故障</div>
+  <div class="intro-text">
+    <div class="line1">车亮灯别硬想，先查一下</div>
+    <div class="line2">车主助手 MCP</div>
+  </div>
+  <button id="introSkip" type="button" onclick="skipIntro()">跳过 »</button>
+</div>
+<script>
+/* 开场层独立控制：约 6.5 秒自动淡出移除；可跳过；尊重 prefers-reduced-motion */
+(function(){
+  var intro=document.getElementById("intro");
+  if(!intro)return;
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){intro.remove();return;}
+  document.body.style.overflow="hidden";
+  var done=false;
+  window.skipIntro=function(){
+    if(done)return;done=true;
+    intro.classList.add("leaving");
+    document.body.style.overflow="";
+    setTimeout(function(){intro.remove();},480);
+  };
+  setTimeout(window.skipIntro,6500);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")window.skipIntro();});
+})();
+</script>
+<div class="wrap">
+<header>
+  <span class="kicker">AGENT STACK 48 · 工具赛道</span>
+  <h1>车主助手 MCP</h1>
+  <p class="slogan">车亮灯别硬想，先查一下。—— 给普通车主的汽车知识 MCP 服务器</p>
+  <div class="badges">
+    <span><b>68</b> 个故障码</span><span><b>20</b> 个警示灯</span>
+    <span><b>4</b> 个 MCP 工具</span><span><b>零依赖</b> 一条命令运行</span>
+    <span>汽车工程专家把关</span>
+  </div>
+</header>
+
+<div class="stage">
+  <div class="card">
+    <h2>🚗 3D 座驾 · 警示灯模拟</h2>
+    <p class="sub">点右侧警示灯，看它在车身上亮起的位置</p>
+    <canvas id="scene"></canvas>
+    <p class="hint">拖动旋转 · 滚轮缩放 · 红色=立即停车，黄色=尽快检修</p>
+  </div>
+  <div class="card">
+    <h2>⚠️ 仪表警示灯</h2>
+    <p class="sub">点一个，看看它是什么意思、该怎么做</p>
+    <div class="lights" id="lightBtns"></div>
+    <div class="detail" id="lightDetail">
+      <h3>选择一个警示灯</h3>
+      <p>真实场景里，车主对 AI 助手说「机油灯亮了」，助手调用 <code>warning_light</code> 工具，立刻给出含义、紧急程度和处置建议。</p>
+    </div>
+  </div>
+</div>
+
+<div class="card tools">
+  <h2>🧰 四个 MCP 工具 · 在线体验</h2>
+  <p class="sub">前端模拟真实工具返回（数据与 MCP 服务器同源）</p>
+  <div class="tabs">
+    <button class="tab active" data-pane="pane-obd">🔍 故障码解读</button>
+    <button class="tab" data-pane="pane-light">⚠️ 警示灯查询</button>
+    <button class="tab" data-pane="pane-maint">🛠️ 保养到期判断</button>
+    <button class="tab" data-pane="pane-cost">💰 用车成本估算</button>
+  </div>
+
+  <div class="pane active" id="pane-obd">
+    <div class="row">
+      <input id="obdInput" placeholder="输入故障码，如 P0300" style="flex:1;min-width:180px;text-transform:uppercase">
+      <button class="btn" onclick="queryObd()">解读</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <span style="color:var(--muted);font-size:13px">试试：</span>
+      <button class="chip" onclick="presetObd('P0300')">P0300 失火</button>
+      <button class="chip" onclick="presetObd('P0420')">P0420 三元催化</button>
+      <button class="chip" onclick="presetObd('P0171')">P0171 混合气过稀</button>
+      <button class="chip" onclick="presetObd('C0035')">C0035 轮速传感器</button>
+      <button class="chip" onclick="presetObd('U0100')">U0100 通讯丢失</button>
+      <button class="chip" onclick="presetObd('P0442')">P0442 油箱盖</button>
+    </div>
+    <div class="result" id="obdResult"></div>
+  </div>
+
+  <div class="pane" id="pane-light">
+    <div class="row">
+      <input id="lightInput" placeholder="输入警示灯俗称，如 机油灯 / 胎压灯 / ABS灯" style="flex:1;min-width:220px">
+      <button class="btn" onclick="queryLight()">查询</button>
+    </div>
+    <div class="result" id="lightResult"></div>
+  </div>
+
+  <div class="pane" id="pane-maint">
+    <div class="row">
+      <div class="field"><label>车型类型</label>
+        <select id="mType"><option>燃油车</option><option>纯电车</option><option>混动车</option></select></div>
+      <div class="field"><label>当前里程（km）</label><input id="mCurrent" type="number" value="68500"></div>
+      <div class="field"><label>上次保养里程（km）</label><input id="mLast" type="number" value="56000"></div>
+      <div class="field"><label>上次保养日期</label><input id="mDate" type="date" value="2025-06-01"></div>
+      <button class="btn" onclick="queryMaint()" style="align-self:flex-end">判断</button>
+    </div>
+    <div class="result" id="maintResult"></div>
+  </div>
+
+  <div class="pane" id="pane-cost">
+    <div>
+      <div class="seg" role="group" aria-label="选择车辆类型">
+        <button type="button" id="segFuel" class="active-fuel" aria-pressed="true" onclick="setCostType('fuel')">⛽ 油车</button>
+        <button type="button" id="segEv" aria-pressed="false" onclick="setCostType('ev')">⚡ 电车</button>
+      </div>
+      <span class="cost-type-hint" id="costTypeHint">当前按油车估算 · 保养默认 ¥2,500/年</span>
+    </div>
+    <div class="row cost-fields active" id="costFuelFields" style="margin-top:16px">
+      <div class="field"><label>年行驶里程（km）</label><input id="fKm" type="number" value="15000"></div>
+      <div class="field"><label>百公里油耗（L）</label><input id="fCons" type="number" step="0.1" value="8.0"></div>
+      <div class="field"><label>油价（元/L）</label><input id="fPrice" type="number" step="0.1" value="7.8"></div>
+      <button class="btn" onclick="queryCost()" style="align-self:flex-end">估算</button>
+    </div>
+    <div class="row cost-fields" id="costEvFields" style="margin-top:16px">
+      <div class="field"><label>年行驶里程（km）</label><input id="eKm" type="number" value="15000"></div>
+      <div class="field"><label>百公里电耗（kWh）</label><input id="eCons" type="number" step="0.1" value="14"></div>
+      <div class="field"><label>电价（元/kWh）</label><input id="ePrice" type="number" step="0.1" value="0.6"></div>
+      <div class="field"><label>充电服务费（元/kWh，可选）</label><input id="eFee" type="number" step="0.1" value="0"></div>
+      <button class="btn" onclick="queryCost()" style="align-self:flex-end">估算</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <span style="color:var(--muted);font-size:13px">预设：</span>
+      <button class="chip" onclick="costPreset('fuel',{km:15000,cons:8.0,price:7.8})">⛽ 燃油车典型</button>
+      <button class="chip" onclick="costPreset('fuel',{km:30000,cons:7.0,price:7.8})">🚕 网约车强度（油车）</button>
+      <button class="chip" onclick="costPreset('ev',{km:15000,cons:14,price:0.6,fee:0})">⚡ 电车家充 0.6 元</button>
+      <button class="chip" onclick="costPreset('ev',{km:15000,cons:14,price:1.2,fee:0.6})">⚡ 公共快充 1.2+0.6 服务费</button>
+    </div>
+    <div class="result" id="costResult"></div>
+  </div>
+</div>
+
+<footer>
+  车主助手 MCP · Car Owner Assistant MCP —— 零依赖 Python MCP 服务器，<code>python3 server.py</code> 即可接入 Claude Desktop / Cursor<br>
+  本页数据与 MCP 服务器同源；费用为大致区间仅供参考，安全系统故障请到店检修，红色警示灯亮起请立即停车。
+</footer>
+</div>
+
+<script>
+/* ================= 内嵌数据集（与 MCP 服务器同源，节选） ================= */
+const OBD = {
+"P0300":{sys:"点火系统",t:"多缸随机失火",d:"多个气缸燃烧不正常，发动机抖动、加速无力、油耗升高。常见原因：火花塞/点火线圈老化、积碳、燃油问题。",sev:"警告",drive:"可短途低速驾驶",act:"故障灯闪烁时立即减速停车；常亮可低速到店。先查火花塞与点火线圈。",lo:200,hi:3000},
+"P0420":{sys:"排放系统",t:"三元催化器效率低（1列）",d:"三元催化器净化效率下降，排放超标。可能是催化器老化，也可能是氧传感器误报或发动机长期燃烧不良。",sev:"注意",drive:"可正常驾驶",act:"先排除氧传感器和失火问题再决定是否换催化器，避免花冤枉钱；年检前必须处理。",lo:500,hi:8000},
+"P0171":{sys:"燃油系统",t:"混合气过稀（1列）",d:"发动机吸入的空气多、燃油少，常见原因：进气漏气、燃油泵压力不足、喷油嘴堵塞。可能怠速抖、加速顿挫。",sev:"警告",drive:"可短途低速驾驶",act:"避免大油门和长途；尽快查漏气点与燃油压力，长期过稀会伤发动机和三元催化器。",lo:200,hi:2500},
+"P0172":{sys:"燃油系统",t:"混合气过浓（1列）",d:"喷油过多，油耗明显升高、排气有汽油味，常见于空气流量计脏污、燃油压力过高、喷油嘴滴漏。",sev:"注意",drive:"可短途低速驾驶",act:"尽快检修，长期过浓会堵塞三元催化器、稀释机油。",lo:200,hi:2000},
+"P0442":{sys:"蒸发排放系统",t:"燃油蒸发系统小泄漏",d:"油箱蒸气系统有小泄漏，最常见原因是油箱盖没拧紧或密封圈老化。",sev:"提示",drive:"可正常驾驶",act:"先重新拧紧油箱盖，开几天看故障灯是否熄灭；不灭再查碳罐管路。",lo:0,hi:800},
+"P0128":{sys:"冷却系统",t:"冷却液温度低于调节温度",d:"发动机升温太慢，多为节温器卡在常开位置，油耗升高、暖风不热，长期会加剧磨损。",sev:"注意",drive:"可正常驾驶",act:"可继续驾驶，但应尽快更换节温器，冬天尤其明显。",lo:200,hi:900},
+"P0335":{sys:"发动机电控",t:"曲轴位置传感器电路故障",d:"曲轴位置信号丢失，发动机可能熄火或无法启动，是较严重的故障。",sev:"危险",drive:"不建议驾驶",act:"可能随时熄火，建议拖车到店，不要勉强行驶。",lo:300,hi:1500},
+"P0700":{sys:"变速箱",t:"变速箱控制系统故障",d:"变速箱电脑报告有故障，具体原因需读变速箱专用故障码，可能伴随换挡冲击或锁挡。",sev:"警告",drive:"可短途低速驾驶",act:"避免高速和大油门，尽快到店读取变速箱故障码。",lo:200,hi:8000},
+"C0035":{sys:"制动/ABS",t:"左前轮速传感器电路故障",d:"左前轮速信号异常，ABS/ESP 可能退出工作，仪表亮 ABS 灯。",sev:"警告",drive:"可短途低速驾驶",act:"常规刹车仍可用，但防抱死失效；雨雪天尤其小心，尽快检修。",lo:200,hi:1200},
+"C0450":{sys:"转向系统",t:"转向角度传感器故障",d:"方向盘转角信号异常，ESP 可能误判或退出，转向本身通常正常。",sev:"注意",drive:"可正常驾驶",act:"可继续驾驶，尽快做转向角度标定或检修。",lo:200,hi:2500},
+"B0101":{sys:"安全气囊",t:"驾驶员气囊回路故障",d:"主气囊回路异常，碰撞时可能无法展开。",sev:"警告",drive:"可短途低速驾驶",act:"安全相关，尽快到店检修时钟弹簧与线束。",lo:400,hi:3500},
+"U0100":{sys:"车载网络",t:"与发动机控制模块通讯丢失",d:"车载网络上联系不上发动机电脑，可能熄火或无法启动，仪表多灯报警。",sev:"危险",drive:"不建议驾驶",act:"建议拖车检修，先查供电、搭铁与 CAN 线束。",lo:300,hi:8000},
+"U0121":{sys:"车载网络",t:"与 ABS 控制模块通讯丢失",d:"ABS/ESP 模块离线，防抱死与稳定系统失效。",sev:"警告",drive:"可短途低速驾驶",act:"常规制动可用，尽快检修模块供电与线束。",lo:300,hi:6000},
+"P0562":{sys:"电气系统",t:"系统电压过低",d:"电瓶或发电机供电不足，可能出现启动困难、电子系统乱报故障。",sev:"警告",drive:"可短途低速驾驶",act:"尽快检测电瓶与发电机；熄火后可能无法再启动，避免去偏远地区。",lo:100,hi:2000},
+"P2101":{sys:"节气门控制",t:"节气门执行器控制电机性能异常",d:"电子节气门工作异常，油门响应迟钝或动力受限，可能进入跛行模式。",sev:"警告",drive:"可短途低速驾驶",act:"动力受限时不要上高速，尽快清洗/检修节气门。",lo:300,hi:2500},
+"P0401":{sys:"排放系统",t:"废气再循环流量不足",d:"EGR 系统流量不足，多为积碳堵塞，影响排放与爆震控制。",sev:"提示",drive:"可正常驾驶",act:"可继续驾驶，保养时清洗 EGR 阀与管路。",lo:200,hi:1500}
+};
+const LIGHTS = [
+{name:"机油压力警告灯",alias:["机油灯","油壶灯"],color:"red",colorZh:"红色",urg:"立即停车",pos:[1.55,0.85,0],mean:"发动机机油压力过低，继续运转会严重磨损甚至拉缸抱死。",act:"马上靠边停车熄火，不要再启动。检查机油尺液位；液位正常仍亮灯说明机油泵或油路故障，叫拖车。"},
+{name:"水温过高警告灯",alias:["水温灯","温度计灯"],color:"red",colorZh:"红色",urg:"立即停车",pos:[1.9,0.95,0.45],mean:"发动机冷却液温度过高，继续行驶可能冲缸垫、拉缸。",act:"靠边停车熄火，等冷却后再检查冷却液液位；不要立即打开水箱盖（防烫伤）。"},
+{name:"充电系统警告灯",alias:["电瓶灯","蓄电池灯"],color:"red",colorZh:"红色",urg:"尽快检修",pos:[1.9,0.95,-0.45],mean:"发电机不发电，车辆靠电瓶供电行驶，电量耗尽就会熄火。",act:"关闭空调、音响等用电设备，直接开到最近维修点；不要熄火后再启动。"},
+{name:"制动系统警告灯",alias:["刹车灯","手刹灯"],color:"red",colorZh:"红色",urg:"立即检查",pos:[-1.5,0.45,0.95],mean:"手刹未松、刹车油液位低或制动系统故障。",act:"先确认手刹已释放；仍亮灯检查刹车油液位，踏板变软时不要继续行驶，叫拖车。"},
+{name:"发动机故障灯",alias:["发动机灯","故障灯"],color:"yellow",colorZh:"黄色",urg:"尽快检修",pos:[1.55,1.15,0],mean:"发动机电控系统检测到故障，常亮为一般故障，闪烁为严重失火。",act:"闪烁立即减速停车；常亮可低速行驶，尽快用 OBD 读取故障码。"},
+{name:"ABS 警告灯",alias:["ABS灯","防抱死灯"],color:"yellow",colorZh:"黄色",urg:"尽快检修",pos:[1.5,0.45,0.95],mean:"防抱死制动系统故障，常规刹车仍可用，但急刹时车轮可能抱死打滑。",act:"拉大跟车距离、避免急刹，雨雪天尤其小心，尽快检修。"},
+{name:"胎压警告灯",alias:["胎压灯","轮胎灯"],color:"yellow",colorZh:"黄色",urg:"立即检查",pos:[-1.5,0.45,-0.95],mean:"某个轮胎气压过低，或胎压监测系统故障。",act:"靠边检查四轮，尽快测压补气到门框标签值；补气后仍亮可能是扎钉慢漏。"},
+{name:"安全气囊警告灯",alias:["气囊灯","SRS灯"],color:"red",colorZh:"红色",urg:"尽快检修",pos:[0.15,1.25,0.45],mean:"安全气囊/安全带预紧系统故障，碰撞时可能无法展开。",act:"可继续驾驶但保护能力下降，尽快到店检修。"},
+{name:"转向助力警告灯",alias:["方向盘灯","EPS灯"],color:"yellow",colorZh:"黄色",urg:"尽快检修",pos:[0.55,1.05,-0.45],mean:"电动助力转向系统故障，方向盘会变重。",act:"低速行驶、预留更大转向余量；方向极重时停车叫拖车。"},
+{name:"变速箱警告灯",alias:["变速箱灯","齿轮灯"],color:"yellow",colorZh:"黄色",urg:"尽快检修",pos:[0.7,0.6,0],mean:"变速箱系统故障或油温过高，可能锁挡、换挡冲击。",act:"避免高速和大油门，尽快到店读故障码。"}
+];
+
+/* ================= 工具模拟逻辑 ================= */
+const $=id=>document.getElementById(id);
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+  document.querySelectorAll(".pane").forEach(x=>x.classList.remove("active"));
+  t.classList.add("active");$(t.dataset.pane).classList.add("active");
+});
+function sevPill(s){const c=s==="危险"||s==="警告"?"red":s==="注意"?"yellow":"blue";return `<span class="pill ${c}">严重程度：${s}</span>`}
+function presetObd(c){$("obdInput").value=c;queryObd()}
+function queryObd(){
+  const code=$("obdInput").value.trim().toUpperCase(),box=$("obdResult");box.classList.add("show");
+  const h=OBD[code];
+  if(!h){const map={P:"动力总成（发动机/变速箱）",C:"底盘（制动/转向/悬架）",B:"车身（气囊/车身电控）",U:"车载网络通讯"};
+    box.innerHTML=`<h3>${code||"—"} 未收录于演示数据集</h3><p>完整版 MCP 内置 68 个故障码。按编码规则：首字母表示${map[code[0]]||"未知"}系统。建议用诊断仪读取冻结帧并查阅维修手册；伴随红色警示灯请立即停车。</p>`;return;}
+  const pct=Math.min(100,h.hi/100);
+  box.innerHTML=`<h3>${code} · ${h.t}</h3>${sevPill(h.sev)}<span class="pill blue">${h.sys}</span><span class="pill ${h.drive.includes("不建议")?"red":"yellow"}">${h.drive}</span>
+  <p style="margin-top:10px">${h.d}</p><p><b style="color:#f0f7ff">建议处理：</b>${h.act}</p>
+  <div class="kv"><div><small>大致维修费用（含工时）</small><b>¥${h.lo} – ¥${h.hi}</b></div>
+  <div><small>能否继续驾驶</small><b>${h.drive}</b></div></div>
+  <small style="color:var(--muted)">费用区间示意（上限）</small><div class="bar"><i style="width:${pct}%"></i></div>`;
+}
+function findLight(q){q=q.trim().toLowerCase();if(!q)return null;
+  return LIGHTS.find(l=>l.name.toLowerCase().includes(q)||l.alias.some(a=>a.toLowerCase().includes(q)||q.includes(a.toLowerCase())));}
+function queryLight(){
+  const box=$("lightResult");box.classList.add("show");const l=findLight($("lightInput").value);
+  if(!l){box.innerHTML=`<h3>未匹配到该警示灯</h3><p>通用原则：<b style="color:#fca5a5">红色=立即停车</b>，<b style="color:#fcd34d">黄色=尽快检修</b>，绿色/蓝色=状态提示。试试「机油灯」「胎压灯」「ABS灯」。</p>`;return;}
+  box.innerHTML=`<h3>${l.name}</h3><span class="pill ${l.color}">${l.colorZh}</span><span class="pill ${l.color}">${l.urg}</span>
+  <p style="margin-top:10px">${l.mean}</p><p><b style="color:#f0f7ff">该怎么做：</b>${l.act}</p>`;
+}
+const MAINT={
+"燃油车":[["机油 + 机油滤清器",10000,12],["空气滤清器",20000,24],["空调滤清器",20000,12],["火花塞",60000,0],["刹车油",40000,24],["变速箱油",60000,0],["防冻冷却液",100000,60],["刹车片检查",30000,0],["轮胎检查/换位",10000,12],["电瓶检测",0,36]],
+"纯电车":[["整车检查（底盘/制动/灯光）",10000,12],["空调滤清器",20000,12],["刹车油",40000,24],["减速器油",60000,0],["电机/电池冷却液",100000,60],["刹车片检查",40000,0],["轮胎检查/换位",10000,12],["低压电瓶检测",0,36]],
+"混动车":[["机油 + 机油滤清器",10000,12],["空气滤清器",20000,24],["空调滤清器",20000,12],["火花塞",100000,0],["刹车油",40000,24],["变速箱/混动系统油液",80000,0],["防冻冷却液",100000,60],["刹车片检查",40000,0],["轮胎检查/换位",10000,12],["电瓶检测",0,36]]};
+function queryMaint(){
+  const type=$("mType").value,cur=+$("mCurrent").value,last=+$("mLast").value;
+  const lastDate=$("mDate").value?new Date($("mDate").value):null;
+  const months=lastDate?(Date.now()-lastDate)/864e5/30.44:null;
+  const since=Math.max(cur-last,0),due=[];
+  MAINT[type].forEach(([name,km,mo])=>{
+    const reasons=[];
+    if(km){const node=(Math.floor(cur/km)+1)*km;if(since>=km||node-cur<=1000)reasons.push(`接近 ${node}km 节点`)}
+    if(mo&&months!==null&&months>=mo)reasons.push(`已 ${Math.floor(months)} 个月（周期 ${mo} 个月）`);
+    if(reasons.length)due.push(`<li><b style="color:#f0f7ff">${name}</b> — ${reasons.join("；")}</li>`);
+  });
+  let verdict=since>=10000?`已超期：距上次保养 ${since}km，超过 10000km 基准 ${since-10000}km，建议尽快保养。`
+    :since>=9000?`即将到期：距上次保养 ${since}km，还剩约 ${10000-since}km。`
+    :`未到期：距上次保养 ${since}km，还剩约 ${10000-since}km。`;
+  if(months!==null&&months>=12)verdict+=` 且已 ${Math.floor(months)} 个月，时间上也已到期（先到为准）。`;
+  const box=$("maintResult");box.classList.add("show");
+  box.innerHTML=`<h3>${type} · 保养判断</h3><p>${verdict}</p>
+  <p style="margin-top:8px"><b style="color:#f0f7ff">本次应做（${due.length} 项）：</b></p>
+  <ul style="padding-left:20px;color:#cbd8ee;line-height:1.8">${due.join("")||"<li>暂无到期项目</li>"}</ul>
+  <p style="color:var(--muted);font-size:13px">间隔为通用基准，具体以保养手册为准。</p>`;
+}
+/* 用车成本：油车 / 电车两套输入各自保留，切换时同步界面，已算结果按新类型重算 */
+let costType="fuel";
+function setCostType(type){
+  costType=type;
+  const isFuel=type==="fuel";
+  $("segFuel").className=isFuel?"active-fuel":"";
+  $("segEv").className=isFuel?"":"active-ev";
+  $("segFuel").setAttribute("aria-pressed",isFuel);
+  $("segEv").setAttribute("aria-pressed",!isFuel);
+  $("costFuelFields").classList.toggle("active",isFuel);
+  $("costEvFields").classList.toggle("active",!isFuel);
+  $("costTypeHint").textContent=isFuel?"当前按油车估算 · 保养默认 ¥2,500/年":"当前按电车估算 · 保养默认 ¥1,200/年";
+  if($("costResult").classList.contains("show"))queryCost();
+}
+function costPreset(type,v){
+  setCostType(type);
+  if(type==="fuel"){$("fKm").value=v.km;$("fCons").value=v.cons;$("fPrice").value=v.price;}
+  else{$("eKm").value=v.km;$("eCons").value=v.cons;$("ePrice").value=v.price;$("eFee").value=v.fee||0;}
+  queryCost();
+}
+function queryCost(){
+  const isFuel=costType==="fuel";
+  const km=isFuel?+$("fKm").value:+$("eKm").value;
+  const cons=isFuel?+$("fCons").value:+$("eCons").value;
+  const price=isFuel?+$("fPrice").value:+$("ePrice").value;
+  const fee=isFuel?0:(+$("eFee").value||0);
+  const kwhOrLitre=km/100*cons;
+  const energyBase=kwhOrLitre*price,feeCost=kwhOrLitre*fee,energy=energyBase+feeCost;
+  const ins=4500,maint=isFuel?2500:1200,park=3600,other=1200;
+  const total=energy+ins+maint+park+other;
+  const rows=isFuel
+    ?[["⛽ 燃油费",energy],["保险",ins],["保养维修（油车默认）",maint],["停车",park],["其他（洗车等）",other]]
+    :[["⚡ 电费",energyBase],["充电服务费",feeCost],["保险",ins],["保养维修（电车默认）",maint],["停车",park],["其他（洗车等）",other]];
+  const box=$("costResult");box.classList.add("show");
+  box.innerHTML=`<h3>${isFuel?"⛽ 油车":"⚡ 电车"} · 年用车成本约 ¥${Math.round(total).toLocaleString()}</h3>
+  <div class="kv"><div><small>月均</small><b>¥${Math.round(total/12).toLocaleString()}</b></div>
+  <div><small>每公里成本</small><b>¥${km>0?(total/km).toFixed(2):"—"}</b></div>
+  <div><small>${isFuel?"燃油费":"电费+服务费"}占比</small><b>${Math.round(energy/total*100)}%</b></div></div>`+
+  rows.map(([n,v])=>`<small style="color:var(--muted)">${n} ¥${Math.round(v).toLocaleString()}</small><div class="bar"><i style="width:${total>0?v/total*100:0}%"></i></div>`).join("")+
+  `<p style="color:var(--muted);font-size:13px">${isFuel
+    ?`燃油费 = ${km.toLocaleString()}km ÷ 100 × ${cons}L × ¥${price}/L；保养默认 ¥2,500/年。`
+    :`电费 = ${km.toLocaleString()}km ÷ 100 × ${cons}kWh × (¥${price} 电价 + ¥${fee} 服务费)；保养默认 ¥1,200/年。`}
+  未含折旧与大修预留；保险 ¥4,500、停车 ¥3,600、其他 ¥1,200 为默认值，完整版工具可逐项调整。</p>`;
+}
+
+/* ================= 警示灯按钮 ================= */
+const activeLights=new Set();
+const btnWrap=$("lightBtns");
+LIGHTS.forEach((l,i)=>{
+  const b=document.createElement("button");b.className="light-btn";
+  b.innerHTML=`<span class="dot ${l.color}"></span>${l.alias[0]}`;
+  b.onclick=()=>{
+    const on=b.classList.toggle("active");
+    on?activeLights.add(i):activeLights.delete(i);
+    setLightGlow(i,on);
+    $("lightDetail").innerHTML=`<h3>${l.name}</h3><span class="pill ${l.color}">${l.colorZh}</span><span class="pill ${l.color}">${l.urg}</span>
+      <p style="margin-top:8px">${l.mean}</p><p><b style="color:#f0f7ff">该怎么做：</b>${l.act}</p>`;
+  };
+  btnWrap.appendChild(b);
+});
+
+/* ================= Three.js 3D 汽车 ================= */
+const glowSprites=[];
+function setLightGlow(i,on){if(glowSprites[i])glowSprites[i].visible=on}
+(function initScene(){
+  const canvas=$("scene");
+  if(typeof THREE==="undefined"){canvas.outerHTML='<p style="padding:40px;color:var(--muted)">3D 库加载失败，请检查网络后刷新。</p>';return;}
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  const scene=new THREE.Scene();
+  scene.fog=new THREE.Fog(0x070b14,14,30);
+  const camera=new THREE.PerspectiveCamera(42,2,0.1,100);
+  camera.position.set(6.4,3.1,6.4);camera.lookAt(0,0.7,0);
+
+  scene.add(new THREE.AmbientLight(0x8fb8e8,0.55));
+  const key=new THREE.DirectionalLight(0xffffff,1.1);key.position.set(5,8,4);scene.add(key);
+  const rim=new THREE.PointLight(0x38bdf8,1.6,20);rim.position.set(-6,3,-5);scene.add(rim);
+  const warm=new THREE.PointLight(0xf59e0b,0.9,16);warm.position.set(6,1.5,-4);scene.add(warm);
+
+  const car=new THREE.Group();scene.add(car);
+  const bodyMat=new THREE.MeshPhysicalMaterial({color:0x0e2a47,metalness:0.85,roughness:0.28,clearcoat:0.7});
+  const glassMat=new THREE.MeshPhysicalMaterial({color:0x7dd3fc,metalness:0.2,roughness:0.08,transparent:true,opacity:0.32});
+  const edgeMat=new THREE.LineBasicMaterial({color:0x38bdf8,transparent:true,opacity:0.85});
+
+  function part(geo,mat,x,y,z,rx=0,rz=0){
+    const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.x=rx;m.rotation.z=rz;car.add(m);
+    const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo,24),edgeMat);
+    e.position.copy(m.position);e.rotation.copy(m.rotation);car.add(e);return m;
+  }
+  part(new THREE.BoxGeometry(4.5,0.52,1.92),bodyMat,0,0.62,0);                 // 车身下部
+  part(new THREE.BoxGeometry(1.15,0.34,1.86),bodyMat,1.85,0.78,0,0,-0.16);    // 机盖斜面
+  part(new THREE.BoxGeometry(2.25,0.58,1.74),glassMat,-0.28,1.16,0);          // 座舱玻璃
+  part(new THREE.BoxGeometry(0.9,0.3,1.84),bodyMat,-2.0,0.85,0,0,0.22);       // 尾部
+  part(new THREE.BoxGeometry(4.54,0.1,1.96),bodyMat,0,0.34,0);               // 底盘裙边
+
+  const tireMat=new THREE.MeshStandardMaterial({color:0x0a0f1a,roughness:0.9});
+  const hubMat=new THREE.MeshStandardMaterial({color:0x9fd8ff,metalness:0.95,roughness:0.2});
+  [[1.5,0.98],[1.5,-0.98],[-1.5,0.98],[-1.5,-0.98]].forEach(([x,z])=>{
+    const tire=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.13,14,36),tireMat);
+    tire.position.set(x,0.36,z);car.add(tire);
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.2,0.1,24),hubMat);
+    hub.rotation.x=Math.PI/2;hub.position.set(x,0.36,z);car.add(hub);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.015,8,40),
+      new THREE.MeshBasicMaterial({color:0x38bdf8}));
+    ring.position.set(x,0.36,z+(z>0?0.13:-0.13));car.add(ring);
+  });
+  // 大灯与尾灯光带
+  [[2.28,0.72,0.62],[2.28,0.72,-0.62]].forEach(p=>{
+    const lamp=new THREE.Mesh(new THREE.SphereGeometry(0.09,16,16),
+      new THREE.MeshBasicMaterial({color:0xbfe9ff}));lamp.position.set(...p);car.add(lamp);});
+  const tail=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.08,1.6),
+    new THREE.MeshBasicMaterial({color:0xef4444}));tail.position.set(-2.42,0.82,0);car.add(tail);
+
+  // 警示灯发光点
+  LIGHTS.forEach(l=>{
+    const color=l.color==="red"?0xef4444:0xf59e0b;
+    const core=new THREE.Mesh(new THREE.SphereGeometry(0.075,16,16),
+      new THREE.MeshBasicMaterial({color}));
+    core.position.set(...l.pos);
+    const halo=new THREE.Mesh(new THREE.SphereGeometry(0.2,16,16),
+      new THREE.MeshBasicMaterial({color,transparent:true,opacity:0.28}));
+    halo.position.copy(core.position);
+    const g=new THREE.Group();g.add(core);g.add(halo);g.visible=false;car.add(g);
+    glowSprites.push(g);
+  });
+
+  // 地面网格 + 光环
+  const grid=new THREE.GridHelper(26,42,0x1e3a5f,0x12233d);
+  grid.position.y=0.01;scene.add(grid);
+  const ringGeo=new THREE.RingGeometry(3.35,3.45,72);
+  const ring=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:0.5,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2;ring.position.y=0.02;scene.add(ring);
+
+  // 粒子星尘
+  const pGeo=new THREE.BufferGeometry(),N=420,pos=new Float32Array(N*3);
+  for(let i=0;i<N;i++){pos[i*3]=(Math.random()-0.5)*24;pos[i*3+1]=Math.random()*7;pos[i*3+2]=(Math.random()-0.5)*24;}
+  pGeo.setAttribute("position",new THREE.BufferAttribute(pos,3));
+  const particles=new THREE.Points(pGeo,new THREE.PointsMaterial({color:0x7dd3fc,size:0.045,transparent:true,opacity:0.75}));
+  scene.add(particles);
+
+  // 交互：拖动旋转 + 滚轮缩放
+  let dragging=false,px=0,py=0,rotY=0.6,rotX=0.32,dist=9.2,autoSpin=true;
+  canvas.addEventListener("pointerdown",e=>{dragging=true;autoSpin=false;px=e.clientX;py=e.clientY;canvas.setPointerCapture(e.pointerId)});
+  canvas.addEventListener("pointermove",e=>{if(!dragging)return;
+    rotY+=(e.clientX-px)*0.008;rotX=Math.max(0.08,Math.min(1.1,rotX+(e.clientY-py)*0.005));px=e.clientX;py=e.clientY;});
+  canvas.addEventListener("pointerup",()=>{dragging=false;setTimeout(()=>autoSpin=true,3500)});
+  canvas.addEventListener("wheel",e=>{e.preventDefault();dist=Math.max(6,Math.min(14,dist+e.deltaY*0.01))},{passive:false});
+
+  function resize(){
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    renderer.setSize(w,h,false);renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+    camera.aspect=w/h;camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize",resize);resize();
+
+  const clock=new THREE.Clock();
+  (function animate(){
+    requestAnimationFrame(animate);
+    const t=clock.getElapsedTime();
+    if(autoSpin)rotY+=0.0035;
+    car.rotation.y=rotY;
+    car.position.y=Math.sin(t*1.4)*0.035;
+    ring.rotation.z=t*0.15;
+    particles.rotation.y=t*0.02;
+    glowSprites.forEach((g,i)=>{if(g.visible){const s=1+Math.sin(t*6+i)*0.35;g.scale.set(s,s,s);}});
+    camera.position.set(Math.sin(rotY*0+0.78)*dist*Math.cos(rotX),Math.sin(rotX)*dist+0.6,Math.cos(0.78)*dist*Math.cos(rotX));
+    camera.lookAt(0,0.7,0);
+    renderer.render(scene,camera);
+  })();
+})();
+</script>
+</body>
+</html>
